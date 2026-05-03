@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TutorMatch — Encuentra tu tutor ideal</title>
+  <link rel="stylesheet" href="css/main.css" />
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="index.html">Tutor<span>Match</span></a>
+  <ul class="nav-links">
+    <li><a href="pages/buscar.html">Buscar tutores</a></li>
+    <li><a href="pages/como-funciona.html">Cómo funciona</a></li>
+  </ul>
+  <div class="nav-acciones" id="nav-auth">
+    <a href="pages/login.html" class="btn btn-secundario">Iniciar sesión</a>
+    <a href="pages/registro.html" class="btn btn-primario">Registrarse</a>
+  </div>
+</nav>
+
+<div style="max-width:1100px; margin:0 auto; padding: 0 2rem;">
+  <div class="hero" style="padding-left:0; padding-right:0;">
+    <div class="hero-texto">
+      <span class="hero-eyebrow">Plataforma de tutorías</span>
+      <h1>Aprende con quien ya lo domina</h1>
+      <p class="hero-sub">
+        Conectamos estudiantes con tutores especializados. Filtra por materia, horario y precio. Reserva en minutos.
+      </p>
+      <div class="hero-acciones">
+        <a href="pages/buscar.html" class="btn btn-primario btn-grande">Ver tutores disponibles</a>
+        <a href="pages/registro.html" class="btn btn-secundario btn-grande">Ser tutor</a>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-stat-grid">
+        <div class="stat-card">
+          <div class="stat-numero" id="total-tutores">—</div>
+          <div class="stat-label">Tutores activos</div>
+        </div>
+        <div class="stat-card acento-bg">
+          <div class="stat-numero">100%</div>
+          <div class="stat-label">Tutores verificados</div>
+        </div>
+        <div class="stat-card destacado">
+          <div class="stat-numero">Virtual</div>
+          <div class="stat-label">y presencial</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-numero">24/7</div>
+          <div class="stat-label">Disponibilidad flexible</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tutores destacados -->
+<div style="border-top: 1.5px solid var(--borde); background: var(--crema); padding: 4rem 0;">
+  <section>
+    <div class="seccion-titulo">Tutores recientes</div>
+    <p class="seccion-sub">Profesionales listos para ayudarte esta semana</p>
+
+    <div class="grid-tutores" id="lista-tutores">
+      <!-- se carga dinámicamente -->
+      <div class="tarjeta-tutor" style="animation: fadein 0.4s ease">
+        <div class="tutor-cabecera">
+          <div class="avatar" style="background:var(--crema);"></div>
+          <div style="flex:1">
+            <div style="height:14px; background:var(--borde); border-radius:4px; margin-bottom:6px; width:120px;"></div>
+            <div style="height:11px; background:var(--crema); border-radius:4px; width:80px;"></div>
+          </div>
+        </div>
+        <div style="height:10px; background:var(--crema); border-radius:4px; margin-bottom:8px;"></div>
+        <div style="height:10px; background:var(--crema); border-radius:4px; width:70%;"></div>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top:2rem;">
+      <a href="pages/buscar.html" class="btn btn-secundario">Ver todos los tutores →</a>
+    </div>
+  </section>
+</div>
+
+<!-- Pasos -->
+<section>
+  <div class="seccion-titulo">Así funciona</div>
+  <p class="seccion-sub">Tres pasos y ya estás aprendiendo</p>
+
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:1.5rem;">
+    <div class="caja">
+      <div style="font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; color:var(--acento); margin-bottom:0.75rem;">01</div>
+      <h3 style="font-family:'Syne',sans-serif; font-weight:700; margin-bottom:0.5rem;">Busca y filtra</h3>
+      <p style="color:var(--gris); font-size:0.9rem;">Encuentra tutores por materia, precio, modalidad y disponibilidad horaria.</p>
+    </div>
+    <div class="caja">
+      <div style="font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; color:var(--acento); margin-bottom:0.75rem;">02</div>
+      <h3 style="font-family:'Syne',sans-serif; font-weight:700; margin-bottom:0.5rem;">Reserva una sesión</h3>
+      <p style="color:var(--gris); font-size:0.9rem;">Propón fecha y hora. El tutor acepta o sugiere ajustes. Todo queda confirmado.</p>
+    </div>
+    <div class="caja">
+      <div style="font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; color:var(--acento); margin-bottom:0.75rem;">03</div>
+      <h3 style="font-family:'Syne',sans-serif; font-weight:700; margin-bottom:0.5rem;">Aprende y evalúa</h3>
+      <p style="color:var(--gris); font-size:0.9rem;">Usa el chat integrado, completa la sesión y deja tu reseña para la comunidad.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA final -->
+<div style="background:var(--negro); margin: 0; padding: 4rem 2rem; text-align:center;">
+  <h2 style="font-family:'Syne',sans-serif; color:var(--blanco); font-size:clamp(1.75rem,4vw,2.5rem); font-weight:800; letter-spacing:-0.03em; margin-bottom:1rem;">
+    ¿Tienes conocimientos para compartir?
+  </h2>
+  <p style="color:var(--gris-claro); margin-bottom:2rem; max-width:480px; margin-left:auto; margin-right:auto; font-weight:300;">
+    Crea tu perfil, publica tus ofertas de tutoría y comienza a generar ingresos con lo que ya sabes.
+  </p>
+  <a href="pages/registro.html" class="btn btn-primario btn-grande">Registrarme como tutor</a>
+</div>
+
+<footer style="padding:1.5rem 2rem; border-top:1.5px solid var(--borde); text-align:center; font-size:0.8rem; color:var(--gris);">
+  TutorMatch © 2025
+</footer>
+
+<script src="js/api.js"></script>
+<script>
+  actualizarNav();
+
+  tutores.listar().then(data => {
+    document.getElementById('total-tutores').textContent = data.length || 0;
+    const lista = document.getElementById('lista-tutores');
+    const muestra = data.slice(0, 6);
+    if (!muestra.length) {
+      lista.innerHTML = '<p style="color:var(--gris); font-size:0.9rem;">Aún no hay tutores registrados.</p>';
+      return;
+    }
+    lista.innerHTML = muestra.map(t => `
+      <a class="tarjeta-tutor" href="pages/tutor.html?id=${t.idTutor}">
+        <div class="tutor-cabecera">
+          <div class="avatar">${inicialNombre(t.email || t.idTutor)}</div>
+          <div>
+            <div class="tutor-nombre">${t.email || 'Tutor'}</div>
+            <div class="tutor-modalidad">${t.modalidad || 'virtual'}</div>
+          </div>
+        </div>
+        <div class="materias-lista">
+          ${(t.materias || '').split(',').filter(Boolean).slice(0,4).map(m =>
+            `<span class="etiqueta">${m.trim()}</span>`
+          ).join('')}
+        </div>
+        <div class="tutor-pie">
+          <span class="tutor-tarifa">${formatearMoneda(t.tarifaHora)}/h</span>
+          <span class="calificacion">
+            <span class="estrella">★</span> ${t.calificacionPromedio?.toFixed(1) || 'Nuevo'}
+          </span>
+        </div>
+      </a>
+    `).join('');
+  }).catch(() => {
+    document.getElementById('lista-tutores').innerHTML =
+      '<p style="color:var(--gris); font-size:0.9rem;">No se pudo cargar la lista de tutores.</p>';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat — TutorMatch</title>
+  <link rel="stylesheet" href="../css/main.css" />
+</head>
+<body style="overflow:hidden;">
+
+<nav>
+  <a class="nav-logo" href="../index.html">Tutor<span>Match</span></a>
+  <ul class="nav-links">
+    <li><a href="reservas.html">← Mis reservas</a></li>
+  </ul>
+  <div class="nav-acciones" id="nav-auth"></div>
+</nav>
+
+<div class="chat-layout">
+  <div class="chat-sidebar">
+    <div class="chat-sidebar-titulo">Conversaciones</div>
+    <div id="lista-chats">
+      <div style="padding:1rem; color:var(--gris); font-size:0.85rem;">Cargando...</div>
+    </div>
+  </div>
+
+  <div class="chat-principal" id="chat-principal">
+    <div class="chat-cabecera" id="chat-cabecera">
+      <div class="avatar" style="width:32px; height:32px; font-size:0.8rem;" id="chat-avatar">—</div>
+      <span id="chat-nombre">Selecciona una conversación</span>
+    </div>
+
+    <div class="chat-mensajes" id="chat-mensajes">
+      <div style="text-align:center; color:var(--gris); font-size:0.875rem; margin:auto;">
+        Elige una reserva aceptada para ver el chat.
+      </div>
+    </div>
+
+    <div class="chat-input-area" id="chat-input-area">
+      <textarea id="input-mensaje" placeholder="Escribe un mensaje..." rows="1"></textarea>
+      <button class="btn btn-primario" id="btn-enviar">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+  actualizarNav();
+  if (!auth.activo()) window.location.href = 'login.html';
+
+  const params = new URLSearchParams(window.location.search);
+  const idInicial = params.get('id');
+
+  let idReservaActual = null;
+  let intervalo = null;
+
+  async function cargarChats() {
+    try {
+      const lista = await reservas.misReservas();
+      const aceptadas = lista.filter(r => r.estado?.toLowerCase() === 'aceptada');
+      const listEl = document.getElementById('lista-chats');
+
+      if (!aceptadas.length) {
+        listEl.innerHTML = '<div style="padding:1rem; color:var(--gris); font-size:0.85rem;">No hay reservas aceptadas con chat activo.</div>';
+        return;
+      }
+
+      listEl.innerHTML = aceptadas.map(r => `
+        <div class="chat-item ${idInicial === r.idReserva ? 'activo' : ''}"
+             data-id="${r.idReserva}"
+             onclick="abrirChat('${r.idReserva}', '${r.idOferta?.substring(0,8) || 'Sesión'}')">
+          <div class="chat-item-nombre">Reserva ${r.idReserva.substring(0, 8)}...</div>
+          <div class="chat-item-prev">${formatearFecha(r.fechaHoraPropuesta)}</div>
+        </div>
+      `).join('');
+
+      if (idInicial) {
+        const r = aceptadas.find(x => x.idReserva === idInicial);
+        if (r) abrirChat(r.idReserva, `Reserva ${r.idReserva.substring(0,8)}`);
+      }
+    } catch (err) {
+      document.getElementById('lista-chats').innerHTML =
+        `<div style="padding:1rem; color:var(--acento); font-size:0.85rem;">${err.message}</div>`;
+    }
+  }
+
+  async function abrirChat(idReserva, nombre) {
+    document.querySelectorAll('.chat-item').forEach(el => {
+      el.classList.toggle('activo', el.dataset.id === idReserva);
+    });
+
+    idReservaActual = idReserva;
+    document.getElementById('chat-nombre').textContent = nombre;
+    document.getElementById('chat-avatar').textContent = nombre[0]?.toUpperCase() || '?';
+
+    if (intervalo) clearInterval(intervalo);
+    await cargarMensajes();
+    intervalo = setInterval(cargarMensajes, 5000);
+  }
+
+  async function cargarMensajes() {
+    if (!idReservaActual) return;
+    try {
+      const msgs = await chat.mensajes(idReservaActual);
+      const usuario = auth.usuario();
+      const contenedor = document.getElementById('chat-mensajes');
+      const estaAbajo = contenedor.scrollHeight - contenedor.scrollTop - contenedor.clientHeight < 60;
+
+      if (!msgs.length) {
+        contenedor.innerHTML = '<div style="text-align:center; color:var(--gris); font-size:0.875rem; margin:auto;">Aún no hay mensajes. ¡Empieza la conversación!</div>';
+        return;
+      }
+
+      contenedor.innerHTML = msgs.map(m => {
+        const esPropio = m.idRemitenteIdentity === (usuario?.id || '') || m.esPropio;
+        return `
+          <div style="display:flex; flex-direction:column; align-items:${esPropio ? 'flex-end' : 'flex-start'};">
+            <div class="mensaje ${esPropio ? 'mensaje-propio' : 'mensaje-otro'}">
+              ${m.contenido}
+            </div>
+            <div class="mensaje-hora" style="text-align:${esPropio ? 'right' : 'left'}; padding:0 0.5rem;">
+              ${new Date(m.fechaEnvio).toLocaleTimeString('es-CO', { hour:'2-digit', minute:'2-digit' })}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (estaAbajo) contenedor.scrollTop = contenedor.scrollHeight;
+    } catch {
+      // no hacer nada si falla el polling
+    }
+  }
+
+  async function enviarMensaje() {
+    if (!idReservaActual) return;
+    const inp = document.getElementById('input-mensaje');
+    const contenido = inp.value.trim();
+    if (!contenido) return;
+
+    inp.value = '';
+    try {
+      await chat.enviar({ idReserva: idReservaActual, contenido });
+      await cargarMensajes();
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  document.getElementById('btn-enviar').addEventListener('click', enviarMensaje);
+  document.getElementById('input-mensaje').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      enviarMensaje();
+    }
+  });
+
+  cargarChats();
+</script>
+</body>
+</html>

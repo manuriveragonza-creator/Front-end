@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perfil de tutor — TutorMatch</title>
+  <link rel="stylesheet" href="../css/main.css" />
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="../index.html">Tutor<span>Match</span></a>
+  <ul class="nav-links">
+    <li><a href="buscar.html">← Volver a búsqueda</a></li>
+  </ul>
+  <div class="nav-acciones" id="nav-auth"></div>
+</nav>
+
+<div id="cargando" style="text-align:center; padding:5rem; color:var(--gris);">
+  Cargando perfil...
+</div>
+
+<div id="contenido" class="perfil-layout oculto">
+
+  <!-- Sidebar -->
+  <aside class="perfil-sidebar">
+    <div class="perfil-card">
+      <div class="perfil-avatar" id="p-avatar">?</div>
+      <div class="perfil-nombre" id="p-nombre">—</div>
+      <div class="perfil-email" id="p-email"></div>
+
+      <div class="perfil-stats">
+        <div class="perfil-stat">
+          <div class="perfil-stat-num" id="p-calificacion">—</div>
+          <div class="perfil-stat-lbl">Calificación</div>
+        </div>
+        <div class="perfil-stat">
+          <div class="perfil-stat-num" id="p-tarifa">—</div>
+          <div class="perfil-stat-lbl">por hora</div>
+        </div>
+      </div>
+
+      <hr class="divider" />
+      <div style="text-align:left;">
+        <div style="font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--gris); margin-bottom:0.5rem;">Modalidad</div>
+        <span class="etiqueta" id="p-modalidad">—</span>
+      </div>
+
+      <hr class="divider" />
+      <div style="text-align:left;">
+        <div style="font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--gris); margin-bottom:0.5rem;">Materias</div>
+        <div class="materias-lista" id="p-materias"></div>
+      </div>
+
+      <hr class="divider" />
+      <button class="btn btn-primario btn-bloque" id="btn-reservar">Reservar sesión</button>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main>
+    <!-- Biografía -->
+    <div class="caja" style="margin-bottom:1.5rem;">
+      <h2 style="font-family:'Syne',sans-serif; font-weight:700; font-size:1.1rem; margin-bottom:0.75rem;">Sobre el tutor</h2>
+      <p id="p-bio" style="color:var(--gris); font-weight:300; line-height:1.7;"></p>
+    </div>
+
+    <!-- Ofertas -->
+    <div class="caja" style="margin-bottom:1.5rem;">
+      <h2 style="font-family:'Syne',sans-serif; font-weight:700; font-size:1.1rem; margin-bottom:1rem;">Clases disponibles</h2>
+      <div id="lista-ofertas">
+        <p style="color:var(--gris); font-size:0.9rem;">Cargando ofertas...</p>
+      </div>
+    </div>
+
+    <!-- Disponibilidad -->
+    <div class="caja" style="margin-bottom:1.5rem;">
+      <h2 style="font-family:'Syne',sans-serif; font-weight:700; font-size:1.1rem; margin-bottom:1rem;">Horarios disponibles</h2>
+      <div id="lista-disponibilidad">
+        <p style="color:var(--gris); font-size:0.9rem;">Cargando disponibilidad...</p>
+      </div>
+    </div>
+
+    <!-- Reseñas -->
+    <div>
+      <h2 style="font-family:'Syne',sans-serif; font-weight:700; font-size:1.1rem; margin-bottom:1rem;">Opiniones</h2>
+      <div id="lista-resenas">
+        <p style="color:var(--gris); font-size:0.9rem;">Cargando reseñas...</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal reserva -->
+<div class="modal-overlay" id="modal-reserva">
+  <div class="modal">
+    <div class="modal-titulo">Solicitar sesión</div>
+    <div id="alerta-modal" class="alerta oculto"></div>
+
+    <div class="form-grupo">
+      <label for="r-oferta">Clase a reservar</label>
+      <select id="r-oferta"></select>
+    </div>
+    <div class="form-grupo">
+      <label for="r-fecha">Fecha y hora propuesta</label>
+      <input type="datetime-local" id="r-fecha" />
+    </div>
+    <div class="form-grupo">
+      <label for="r-mensaje">Mensaje al tutor (opcional)</label>
+      <textarea id="r-mensaje" placeholder="Cuéntale qué necesitas aprender, tu nivel actual..."></textarea>
+    </div>
+
+    <div class="modal-acciones">
+      <button class="btn btn-secundario" id="btn-cerrar-modal">Cancelar</button>
+      <button class="btn btn-primario" id="btn-confirmar-reserva">Enviar solicitud</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+  actualizarNav();
+
+  const params = new URLSearchParams(window.location.search);
+  const idTutor = params.get('id');
+  let ofertasData = [];
+
+  if (!idTutor) {
+    document.getElementById('cargando').textContent = 'ID de tutor no especificado.';
+  } else {
+    cargarPerfil();
+  }
+
+  async function cargarPerfil() {
+    try {
+      const [tutor, disp, resenasList] = await Promise.all([
+        tutores.obtener(idTutor),
+        disponibilidad.porTutor(idTutor),
+        resenas.porTutor(idTutor)
+      ]);
+
+      // Rellenar sidebar
+      const inicial = inicialNombre(tutor.email || tutor.idTutor);
+      document.getElementById('p-avatar').textContent = inicial;
+      document.getElementById('p-nombre').textContent = tutor.email || 'Tutor';
+      document.getElementById('p-email').textContent = tutor.email || '';
+      document.getElementById('p-calificacion').textContent = tutor.calificacionPromedio
+        ? `★ ${tutor.calificacionPromedio.toFixed(1)}` : 'Nuevo';
+      document.getElementById('p-tarifa').textContent = formatearMoneda(tutor.tarifaHora);
+      document.getElementById('p-modalidad').textContent = tutor.modalidad || 'virtual';
+      document.getElementById('p-bio').textContent = tutor.biografia || 'Este tutor aún no ha añadido una biografía.';
+
+      const materiasEl = document.getElementById('p-materias');
+      (tutor.materias || '').split(',').filter(Boolean).forEach(m => {
+        const span = document.createElement('span');
+        span.className = 'etiqueta';
+        span.textContent = m.trim();
+        materiasEl.appendChild(span);
+      });
+
+      // Cargar ofertas
+      try {
+        const todasOfertas = await ofertas.listar();
+        ofertasData = todasOfertas.filter(o => o.idTutor === idTutor && o.activa !== false);
+        renderOfertas(ofertasData);
+      } catch {
+        document.getElementById('lista-ofertas').innerHTML = '<p style="color:var(--gris); font-size:0.875rem;">No se pudieron cargar las ofertas.</p>';
+      }
+
+      // Disponibilidad
+      renderDisponibilidad(disp);
+
+      // Reseñas
+      renderResenas(resenasList);
+
+      document.getElementById('cargando').classList.add('oculto');
+      document.getElementById('contenido').classList.remove('oculto');
+
+    } catch (err) {
+      document.getElementById('cargando').innerHTML = `<div class="alerta alerta-error" style="max-width:400px; margin:0 auto;">${err.message}</div>`;
+    }
+  }
+
+  function renderOfertas(lista) {
+    const el = document.getElementById('lista-ofertas');
+    if (!lista.length) {
+      el.innerHTML = '<p style="color:var(--gris); font-size:0.875rem;">Sin clases publicadas por ahora.</p>';
+      return;
+    }
+    el.innerHTML = lista.map(o => `
+      <div style="border:1.5px solid var(--borde); border-radius:var(--radio); padding:1rem; margin-bottom:0.75rem;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <div style="font-weight:600; font-size:0.95rem;">${o.materia}</div>
+            <div style="font-size:0.75rem; color:var(--gris); margin-top:0.2rem;">Nivel: ${o.nivel}</div>
+          </div>
+          ${o.opcionesDuracion ? `<div style="font-size:0.75rem; color:var(--gris);">${o.opcionesDuracion.replace(/,/g,' · ')} min</div>` : ''}
+        </div>
+        ${o.descripcion ? `<p style="font-size:0.825rem; color:var(--gris); margin-top:0.5rem;">${o.descripcion}</p>` : ''}
+      </div>
+    `).join('');
+
+    // Llenar select del modal
+    const sel = document.getElementById('r-oferta');
+    sel.innerHTML = lista.map(o => `<option value="${o.idOferta}">${o.materia} — ${o.nivel}</option>`).join('');
+  }
+
+  function renderDisponibilidad(lista) {
+    const el = document.getElementById('lista-disponibilidad');
+    if (!lista.length) {
+      el.innerHTML = '<p style="color:var(--gris); font-size:0.875rem;">Sin horarios cargados aún.</p>';
+      return;
+    }
+    const porDia = {};
+    lista.forEach(d => {
+      if (!porDia[d.diaSemana]) porDia[d.diaSemana] = [];
+      porDia[d.diaSemana].push(d);
+    });
+    el.innerHTML = Object.entries(porDia).map(([dia, franjas]) => `
+      <div style="margin-bottom:0.75rem;">
+        <div style="font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--gris); margin-bottom:0.35rem;">${dia}</div>
+        <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+          ${franjas.map(f => `
+            <span class="etiqueta">${f.horaInicio} – ${f.horaFin}</span>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderResenas(lista) {
+    const el = document.getElementById('lista-resenas');
+    if (!lista.length) {
+      el.innerHTML = '<p style="color:var(--gris); font-size:0.875rem;">Aún sin reseñas. ¡Sé el primero!</p>';
+      return;
+    }
+    el.innerHTML = lista.map(r => `
+      <div class="resena-card">
+        <div class="resena-cabecera">
+          <div class="resena-autor">${r.idEstudiante ? r.idEstudiante.substring(0, 8) + '...' : 'Estudiante'}</div>
+          <div class="resena-fecha">${formatearFecha(r.fechaCreacion)}</div>
+        </div>
+        <div class="estrellas">${estrellas(r.calificacion)}</div>
+        <p class="resena-texto">${r.comentario || ''}</p>
+      </div>
+    `).join('');
+  }
+
+  // Modal reserva
+  document.getElementById('btn-reservar').addEventListener('click', () => {
+    if (!auth.activo()) {
+      window.location.href = 'login.html';
+      return;
+    }
+    if (!ofertasData.length) {
+      alert('Este tutor no tiene clases disponibles para reservar.');
+      return;
+    }
+    document.getElementById('modal-reserva').classList.add('abierto');
+  });
+
+  document.getElementById('btn-cerrar-modal').addEventListener('click', () => {
+    document.getElementById('modal-reserva').classList.remove('abierto');
+  });
+
+  document.getElementById('modal-reserva').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.classList.remove('abierto');
+  });
+
+  document.getElementById('btn-confirmar-reserva').addEventListener('click', async () => {
+    const idOferta = document.getElementById('r-oferta').value;
+    const fecha = document.getElementById('r-fecha').value;
+    const mensaje = document.getElementById('r-mensaje').value;
+    const alertaEl = document.getElementById('alerta-modal');
+
+    if (!idOferta || !fecha) {
+      mostrarAlerta(alertaEl, 'Elige una clase y una fecha.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('btn-confirmar-reserva');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Enviando...';
+
+    try {
+      await reservas.crear({
+        idOferta,
+        fechaHoraPropuesta: new Date(fecha).toISOString(),
+        mensaje
+      });
+      mostrarAlerta(alertaEl, '¡Solicitud enviada! El tutor te confirmará pronto.', 'ok');
+      setTimeout(() => {
+        document.getElementById('modal-reserva').classList.remove('abierto');
+        window.location.href = 'reservas.html';
+      }, 1800);
+    } catch (err) {
+      mostrarAlerta(alertaEl, err.message, 'error');
+      btn.disabled = false;
+      btn.textContent = 'Enviar solicitud';
+    }
+  });
+</script>
+</body>
+</html>

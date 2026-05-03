@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel de tutor — TutorMatch</title>
+  <link rel="stylesheet" href="../css/main.css" />
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="../index.html">Tutor<span>Match</span></a>
+  <ul class="nav-links">
+    <li><a href="reservas.html">Mis reservas</a></li>
+    <li><a href="panel.html" style="color:var(--negro); font-weight:600;">Panel</a></li>
+    <li><a href="chat.html">Chat</a></li>
+  </ul>
+  <div class="nav-acciones" id="nav-auth"></div>
+</nav>
+
+<section>
+  <div class="seccion-titulo">Panel de tutor</div>
+  <p class="seccion-sub">Gestiona tu perfil, clases y disponibilidad</p>
+
+  <div class="tabs">
+    <button class="tab activo" data-tab="perfil">Mi perfil</button>
+    <button class="tab" data-tab="ofertas">Mis clases</button>
+    <button class="tab" data-tab="disponibilidad">Disponibilidad</button>
+    <button class="tab" data-tab="solicitudes">Solicitudes recibidas</button>
+  </div>
+
+  <!-- ────── TAB PERFIL ────── -->
+  <div class="tab-panel activo" id="tab-perfil">
+    <div id="alerta-perfil" class="alerta oculto"></div>
+    <div style="max-width:600px;">
+      <div class="form-grupo">
+        <label for="p-bio">Biografía</label>
+        <textarea id="p-bio" rows="4" placeholder="Cuéntales a los estudiantes quién eres y qué los harás aprender..."></textarea>
+      </div>
+      <div class="form-grupo">
+        <label for="p-materias">Materias (separadas por coma)</label>
+        <input type="text" id="p-materias" placeholder="Ej: Cálculo, Python, Estadística" />
+      </div>
+      <div class="form-grupo">
+        <label for="p-tarifa">Tarifa por hora (COP)</label>
+        <input type="number" id="p-tarifa" placeholder="Ej: 60000" min="0" />
+      </div>
+      <div class="form-grupo">
+        <label for="p-modalidad">Modalidad</label>
+        <select id="p-modalidad">
+          <option value="virtual">Virtual</option>
+          <option value="presencial">Presencial</option>
+          <option value="ambas">Ambas</option>
+        </select>
+      </div>
+      <div style="display:flex; gap:0.75rem;">
+        <button class="btn btn-primario" id="btn-guardar-perfil">Guardar perfil</button>
+        <span id="perfil-status" style="align-self:center; font-size:0.85rem; color:var(--gris);"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ────── TAB OFERTAS ────── -->
+  <div class="tab-panel" id="tab-ofertas">
+    <div id="alerta-oferta" class="alerta oculto"></div>
+
+    <div class="caja" style="max-width:560px; margin-bottom:2rem;">
+      <h3 style="font-family:'Syne',sans-serif; font-weight:700; font-size:1rem; margin-bottom:1rem;">Agregar nueva clase</h3>
+      <div class="form-grupo">
+        <label for="o-materia">Materia</label>
+        <input type="text" id="o-materia" placeholder="Ej: Álgebra Lineal" />
+      </div>
+      <div class="form-grupo">
+        <label for="o-nivel">Nivel</label>
+        <select id="o-nivel">
+          <option value="Básico">Básico</option>
+          <option value="Intermedio">Intermedio</option>
+          <option value="Universitario">Universitario</option>
+        </select>
+      </div>
+      <div class="form-grupo">
+        <label for="o-desc">Descripción</label>
+        <textarea id="o-desc" rows="2" placeholder="¿Qué aprenderá el estudiante en esta clase?"></textarea>
+      </div>
+      <div class="form-grupo">
+        <label for="o-duraciones">Duraciones disponibles (min, separadas por coma)</label>
+        <input type="text" id="o-duraciones" placeholder="Ej: 60,90" />
+      </div>
+      <button class="btn btn-primario" id="btn-crear-oferta">Publicar clase</button>
+    </div>
+
+    <h3 style="font-family:'Syne',sans-serif; font-weight:700; font-size:1rem; margin-bottom:1rem;">Clases publicadas</h3>
+    <div id="lista-mis-ofertas"></div>
+  </div>
+
+  <!-- ────── TAB DISPONIBILIDAD ────── -->
+  <div class="tab-panel" id="tab-disponibilidad">
+    <div id="alerta-disp" class="alerta oculto"></div>
+    <div style="max-width:500px;">
+      <div class="form-grupo">
+        <label>Día de la semana</label>
+        <div class="dias-semana">
+          ${['Lunes','Martes','Miercoles','Jueves','Viernes','Sabado','Domingo'].map(d =>
+            `<div class="dia-btn" data-dia="${d}">${d.substring(0,3)}</div>`
+          ).join('')}
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+        <div class="form-grupo">
+          <label for="d-desde">Hora inicio</label>
+          <input type="time" id="d-desde" />
+        </div>
+        <div class="form-grupo">
+          <label for="d-hasta">Hora fin</label>
+          <input type="time" id="d-hasta" />
+        </div>
+      </div>
+      <button class="btn btn-primario" id="btn-agregar-franja">Agregar franja</button>
+    </div>
+
+    <h3 style="font-family:'Syne',sans-serif; font-weight:700; font-size:1rem; margin:2rem 0 1rem;">Franjas registradas</h3>
+    <div id="lista-franjas" class="franja-lista"></div>
+  </div>
+
+  <!-- ────── TAB SOLICITUDES ────── -->
+  <div class="tab-panel" id="tab-solicitudes">
+    <div id="alerta-sol" class="alerta oculto"></div>
+    <div id="lista-solicitudes">
+      <p style="color:var(--gris);">Cargando...</p>
+    </div>
+  </div>
+
+</section>
+
+<script src="../js/api.js"></script>
+<script>
+  actualizarNav();
+  if (!auth.activo()) window.location.href = 'login.html';
+
+  let idTutorActual = null;
+  let diaSeleccionado = null;
+  let disponibilidadActual = [];
+
+  // ─── Tabs ───
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('activo'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('activo'));
+      btn.classList.add('activo');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('activo');
+
+      if (btn.dataset.tab === 'ofertas' && idTutorActual) cargarOfertas();
+      if (btn.dataset.tab === 'disponibilidad' && idTutorActual) cargarDisponibilidad();
+      if (btn.dataset.tab === 'solicitudes') cargarSolicitudes();
+    });
+  });
+
+  // ─── Días ───
+  document.querySelectorAll('.dia-btn').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.dia-btn').forEach(d => d.classList.remove('activo'));
+      el.classList.add('activo');
+      diaSeleccionado = el.dataset.dia;
+    });
+  });
+
+  // ─── Cargar perfil existente ───
+  async function cargarPerfilExistente() {
+    try {
+      const lista = await tutores.listar();
+      const usuario = auth.usuario();
+      // Intentar encontrar el perfil del usuario actual
+      // (el backend retorna idUsuarioIdentity en el DTO)
+      const mio = lista.find(t => t.email === usuario?.email);
+      if (mio) {
+        idTutorActual = mio.idTutor;
+        document.getElementById('p-bio').value = mio.biografia || '';
+        document.getElementById('p-materias').value = mio.materias || '';
+        document.getElementById('p-tarifa').value = mio.tarifaHora || '';
+        document.getElementById('p-modalidad').value = mio.modalidad || 'virtual';
+      }
+    } catch {}
+  }
+
+  // ─── Guardar perfil ───
+  document.getElementById('btn-guardar-perfil').addEventListener('click', async () => {
+    const datos = {
+      biografia: document.getElementById('p-bio').value.trim(),
+      materias: document.getElementById('p-materias').value.trim(),
+      tarifaHora: parseFloat(document.getElementById('p-tarifa').value) || 0,
+      modalidad: document.getElementById('p-modalidad').value,
+    };
+    const btn = document.getElementById('btn-guardar-perfil');
+    const statusEl = document.getElementById('perfil-status');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+    try {
+      if (idTutorActual) {
+        await tutores.actualizar(idTutorActual, datos);
+      } else {
+        const creado = await tutores.crear(datos);
+        idTutorActual = creado.idTutor;
+      }
+      statusEl.textContent = 'Guardado ✓';
+      mostrarAlerta(document.getElementById('alerta-perfil'), 'Perfil guardado correctamente.', 'ok');
+      setTimeout(() => { statusEl.textContent = ''; document.getElementById('alerta-perfil').classList.add('oculto'); }, 3000);
+    } catch (err) {
+      mostrarAlerta(document.getElementById('alerta-perfil'), err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Guardar perfil';
+    }
+  });
+
+  // ─── Ofertas ───
+  async function cargarOfertas() {
+    if (!idTutorActual) return;
+    try {
+      const todas = await ofertas.listar();
+      const mias = todas.filter(o => o.idTutor === idTutorActual);
+      const el = document.getElementById('lista-mis-ofertas');
+      if (!mias.length) {
+        el.innerHTML = '<p style="color:var(--gris); font-size:0.875rem;">Aún no tienes clases publicadas.</p>';
+        return;
+      }
+      el.innerHTML = mias.map(o => `
+        <div style="border:1.5px solid var(--borde); border-radius:var(--radio); padding:1rem; margin-bottom:0.75rem; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-weight:600;">${o.materia}</div>
+            <div style="font-size:0.75rem; color:var(--gris);">${o.nivel} · ${o.opcionesDuracion || '—'} min</div>
+          </div>
+          <div style="display:flex; gap:0.5rem; align-items:center;">
+            <span class="badge ${o.activa ? 'badge-aceptada' : 'badge-cancelada'}">${o.activa ? 'Activa' : 'Inactiva'}</span>
+            <button class="btn btn-secundario" style="font-size:0.75rem; padding:0.3rem 0.6rem;" onclick="toggleOferta('${o.idOferta}')">
+              ${o.activa ? 'Desactivar' : 'Activar'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+    } catch (err) {
+      document.getElementById('lista-mis-ofertas').innerHTML = `<p style="color:var(--acento); font-size:0.875rem;">${err.message}</p>`;
+    }
+  }
+
+  document.getElementById('btn-crear-oferta').addEventListener('click', async () => {
+    if (!idTutorActual) {
+      mostrarAlerta(document.getElementById('alerta-oferta'), 'Primero guarda tu perfil de tutor.', 'error');
+      return;
+    }
+    const datos = {
+      materia: document.getElementById('o-materia').value.trim(),
+      nivel: document.getElementById('o-nivel').value,
+      descripcion: document.getElementById('o-desc').value.trim(),
+      opcionesDuracion: document.getElementById('o-duraciones').value.trim(),
+    };
+    if (!datos.materia) {
+      mostrarAlerta(document.getElementById('alerta-oferta'), 'La materia es obligatoria.', 'error');
+      return;
+    }
+    try {
+      await ofertas.crear(datos);
+      mostrarAlerta(document.getElementById('alerta-oferta'), 'Clase publicada.', 'ok');
+      document.getElementById('o-materia').value = '';
+      document.getElementById('o-desc').value = '';
+      document.getElementById('o-duraciones').value = '';
+      cargarOfertas();
+    } catch (err) {
+      mostrarAlerta(document.getElementById('alerta-oferta'), err.message, 'error');
+    }
+  });
+
+  async function toggleOferta(id) {
+    try {
+      await ofertas.cambiarEstado(id);
+      cargarOfertas();
+    } catch (err) { alert(err.message); }
+  }
+
+  // ─── Disponibilidad ───
+  async function cargarDisponibilidad() {
+    if (!idTutorActual) return;
+    try {
+      disponibilidadActual = await disponibilidad.porTutor(idTutorActual);
+      renderFranjas();
+    } catch {}
+  }
+
+  function renderFranjas() {
+    const el = document.getElementById('lista-franjas');
+    if (!disponibilidadActual.length) {
+      el.innerHTML = '<p style="color:var(--gris); font-size:0.875rem;">Sin franjas horarias registradas.</p>';
+      return;
+    }
+    el.innerHTML = disponibilidadActual.map(f => `
+      <div class="franja-item">
+        <span><strong>${f.diaSemana}</strong> · ${f.horaInicio} – ${f.horaFin}</span>
+        <button class="btn btn-secundario" style="font-size:0.75rem; padding:0.3rem 0.6rem;" onclick="eliminarFranja('${f.idDisponibilidad}')">Eliminar</button>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('btn-agregar-franja').addEventListener('click', async () => {
+    if (!idTutorActual) {
+      mostrarAlerta(document.getElementById('alerta-disp'), 'Primero guarda tu perfil de tutor.', 'error');
+      return;
+    }
+    if (!diaSeleccionado) {
+      mostrarAlerta(document.getElementById('alerta-disp'), 'Selecciona un día.', 'error');
+      return;
+    }
+    const desde = document.getElementById('d-desde').value;
+    const hasta = document.getElementById('d-hasta').value;
+    if (!desde || !hasta) {
+      mostrarAlerta(document.getElementById('alerta-disp'), 'Indica hora de inicio y fin.', 'error');
+      return;
+    }
+    try {
+      await disponibilidad.crear({ diaSemana: diaSeleccionado, horaInicio: desde, horaFin: hasta });
+      mostrarAlerta(document.getElementById('alerta-disp'), 'Franja agregada.', 'ok');
+      cargarDisponibilidad();
+    } catch (err) {
+      mostrarAlerta(document.getElementById('alerta-disp'), err.message, 'error');
+    }
+  });
+
+  async function eliminarFranja(id) {
+    try {
+      await disponibilidad.eliminar(id);
+      cargarDisponibilidad();
+    } catch (err) { alert(err.message); }
+  }
+
+  // ─── Solicitudes recibidas ───
+  async function cargarSolicitudes() {
+    // Las reservas "recibidas" por el tutor — actualmente la API solo tiene /mis-reservas
+    // que devuelve las del estudiante. Mostramos las del usuario y filtramos por rol
+    try {
+      const lista = await reservas.misReservas();
+      const pendientes = lista.filter(r => r.estado?.toLowerCase() === 'pendiente');
+      const el = document.getElementById('lista-solicitudes');
+
+      if (!lista.length) {
+        el.innerHTML = '<p style="color:var(--gris);">Sin solicitudes aún.</p>';
+        return;
+      }
+
+      el.innerHTML = `
+        <div class="caja">
+          <table class="tabla-reservas">
+            <thead>
+              <tr>
+                <th>ID Reserva</th>
+                <th>Fecha propuesta</th>
+                <th>Mensaje</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${lista.map(r => {
+                const estado = r.estado?.toLowerCase() || 'pendiente';
+                const badgeClass = {
+                  pendiente:'badge-pendiente', aceptada:'badge-aceptada',
+                  rechazada:'badge-rechazada', completada:'badge-completada', cancelada:'badge-cancelada'
+                }[estado] || 'badge-pendiente';
+
+                let acciones = '—';
+                if (estado === 'pendiente') {
+                  acciones = `
+                    <button class="btn btn-primario" style="font-size:0.78rem; padding:0.35rem 0.75rem;" onclick="accionReserva('${r.idReserva}','aceptar')">Aceptar</button>
+                    <button class="btn btn-secundario" style="font-size:0.78rem; padding:0.35rem 0.75rem; margin-left:0.3rem;" onclick="accionReserva('${r.idReserva}','rechazar')">Rechazar</button>
+                  `;
+                } else if (estado === 'aceptada') {
+                  acciones = `
+                    <a href="chat.html?id=${r.idReserva}" class="btn btn-secundario" style="font-size:0.78rem; padding:0.35rem 0.75rem;">Chat</a>
+                    <button class="btn btn-primario" style="font-size:0.78rem; padding:0.35rem 0.75rem; margin-left:0.3rem;" onclick="accionReserva('${r.idReserva}','completar')">Completar</button>
+                  `;
+                }
+
+                return `
+                  <tr>
+                    <td>${r.idReserva.substring(0,8)}...</td>
+                    <td>${formatearFecha(r.fechaHoraPropuesta)}</td>
+                    <td style="max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${r.mensaje || '—'}</td>
+                    <td><span class="badge ${badgeClass}">${r.estado || 'pendiente'}</span></td>
+                    <td>${acciones}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } catch (err) {
+      document.getElementById('lista-solicitudes').innerHTML =
+        `<div class="alerta alerta-error">${err.message}</div>`;
+    }
+  }
+
+  async function accionReserva(id, accion) {
+    try {
+      if (accion === 'aceptar') await reservas.aceptar(id);
+      else if (accion === 'rechazar') await reservas.rechazar(id);
+      else if (accion === 'completar') await reservas.completar(id);
+      cargarSolicitudes();
+    } catch (err) { alert(err.message); }
+  }
+
+  // ─── Init ───
+  cargarPerfilExistente();
+</script>
+</body>
+</html>

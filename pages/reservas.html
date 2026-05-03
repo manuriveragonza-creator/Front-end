@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mis reservas — TutorMatch</title>
+  <link rel="stylesheet" href="../css/main.css" />
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="../index.html">Tutor<span>Match</span></a>
+  <ul class="nav-links">
+    <li><a href="buscar.html">Buscar tutores</a></li>
+    <li><a href="reservas.html" style="color:var(--negro); font-weight:600;">Mis reservas</a></li>
+    <li><a href="panel.html">Panel</a></li>
+  </ul>
+  <div class="nav-acciones" id="nav-auth"></div>
+</nav>
+
+<section>
+  <div class="seccion-titulo">Mis reservas</div>
+  <p class="seccion-sub">Historial de sesiones solicitadas</p>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab activo" data-tab="todas">Todas</button>
+    <button class="tab" data-tab="pendiente">Pendientes</button>
+    <button class="tab" data-tab="aceptada">Aceptadas</button>
+    <button class="tab" data-tab="completada">Completadas</button>
+  </div>
+
+  <div id="estado-carga" class="alerta alerta-info">Cargando reservas...</div>
+  <div id="sin-reservas" class="oculto" style="text-align:center; padding:3rem; color:var(--gris);">
+    <div style="font-size:2rem; margin-bottom:0.5rem;">📅</div>
+    <div>No tienes reservas en esta categoría.</div>
+    <a href="buscar.html" class="btn btn-primario" style="margin-top:1rem; display:inline-block;">Buscar un tutor</a>
+  </div>
+
+  <div class="caja oculto" id="tabla-wrap">
+    <table class="tabla-reservas" id="tabla">
+      <thead>
+        <tr>
+          <th>Oferta</th>
+          <th>Fecha propuesta</th>
+          <th>Mensaje</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="cuerpo-tabla"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Modal reseña -->
+<div class="modal-overlay" id="modal-resena">
+  <div class="modal">
+    <div class="modal-titulo">Dejar una reseña</div>
+    <div id="alerta-resena" class="alerta oculto"></div>
+    <input type="hidden" id="r-id-reserva" />
+
+    <div class="form-grupo">
+      <label>Calificación</label>
+      <div style="display:flex; gap:0.5rem; font-size:1.75rem;">
+        ${[1,2,3,4,5].map(n => `<span class="estrella-sel" data-val="${n}" style="cursor:pointer; color:var(--gris-claro);">★</span>`).join('')}
+      </div>
+      <input type="hidden" id="r-cal" value="0" />
+    </div>
+
+    <div class="form-grupo">
+      <label for="r-comentario">Comentario</label>
+      <textarea id="r-comentario" placeholder="¿Cómo fue la sesión?"></textarea>
+    </div>
+
+    <div class="modal-acciones">
+      <button class="btn btn-secundario" onclick="document.getElementById('modal-resena').classList.remove('abierto')">Cancelar</button>
+      <button class="btn btn-primario" id="btn-enviar-resena">Publicar reseña</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+  actualizarNav();
+  if (!auth.activo()) window.location.href = 'login.html';
+
+  let todasReservas = [];
+  let filtroActual = 'todas';
+
+  // Estrellas interactivas
+  document.querySelectorAll('.estrella-sel').forEach(el => {
+    el.addEventListener('mouseover', () => {
+      const val = +el.dataset.val;
+      document.querySelectorAll('.estrella-sel').forEach((e, i) => {
+        e.style.color = i < val ? '#e8a020' : 'var(--gris-claro)';
+      });
+    });
+    el.addEventListener('click', () => {
+      document.getElementById('r-cal').value = el.dataset.val;
+    });
+  });
+  document.querySelector('.modal').addEventListener('mouseleave', () => {
+    const sel = +document.getElementById('r-cal').value;
+    document.querySelectorAll('.estrella-sel').forEach((e, i) => {
+      e.style.color = i < sel ? '#e8a020' : 'var(--gris-claro)';
+    });
+  });
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('activo'));
+      btn.classList.add('activo');
+      filtroActual = btn.dataset.tab;
+      renderTabla();
+    });
+  });
+
+  async function cargar() {
+    try {
+      todasReservas = await reservas.misReservas();
+      renderTabla();
+    } catch (err) {
+      document.getElementById('estado-carga').textContent = 'Error: ' + err.message;
+      document.getElementById('estado-carga').className = 'alerta alerta-error';
+    }
+  }
+
+  function renderTabla() {
+    const lista = filtroActual === 'todas'
+      ? todasReservas
+      : todasReservas.filter(r => r.estado?.toLowerCase() === filtroActual);
+
+    document.getElementById('estado-carga').classList.add('oculto');
+    const sinEl = document.getElementById('sin-reservas');
+    const tablaWrap = document.getElementById('tabla-wrap');
+
+    if (!lista.length) {
+      sinEl.classList.remove('oculto');
+      tablaWrap.classList.add('oculto');
+      return;
+    }
+
+    sinEl.classList.add('oculto');
+    tablaWrap.classList.remove('oculto');
+
+    document.getElementById('cuerpo-tabla').innerHTML = lista.map(r => {
+      const estado = r.estado || 'pendiente';
+      const badgeClass = {
+        pendiente: 'badge-pendiente',
+        aceptada: 'badge-aceptada',
+        rechazada: 'badge-rechazada',
+        completada: 'badge-completada',
+        cancelada: 'badge-cancelada'
+      }[estado.toLowerCase()] || 'badge-pendiente';
+
+      let acciones = '';
+      if (estado.toLowerCase() === 'pendiente') {
+        acciones = `<button class="btn btn-secundario" onclick="cancelarReserva('${r.idReserva}')" style="font-size:0.78rem; padding:0.35rem 0.75rem;">Cancelar</button>`;
+      }
+      if (estado.toLowerCase() === 'aceptada') {
+        acciones = `
+          <a href="chat.html?id=${r.idReserva}" class="btn btn-secundario" style="font-size:0.78rem; padding:0.35rem 0.75rem;">Chat</a>
+          <button class="btn btn-secundario" onclick="cancelarReserva('${r.idReserva}')" style="font-size:0.78rem; padding:0.35rem 0.75rem; margin-left:0.3rem;">Cancelar</button>
+        `;
+      }
+      if (estado.toLowerCase() === 'completada') {
+        acciones = `<button class="btn btn-primario" onclick="abrirResena('${r.idReserva}')" style="font-size:0.78rem; padding:0.35rem 0.75rem;">Reseñar</button>`;
+      }
+
+      return `
+        <tr>
+          <td>${r.idOferta?.substring(0, 8) || '—'}...</td>
+          <td>${formatearFecha(r.fechaHoraPropuesta)}</td>
+          <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${r.mensaje || '—'}</td>
+          <td><span class="badge ${badgeClass}">${estado}</span></td>
+          <td>${acciones || '—'}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function cancelarReserva(id) {
+    if (!confirm('¿Seguro que deseas cancelar esta reserva?')) return;
+    try {
+      await reservas.cancelar(id);
+      cargar();
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  function abrirResena(idReserva) {
+    document.getElementById('r-id-reserva').value = idReserva;
+    document.getElementById('r-cal').value = '0';
+    document.getElementById('r-comentario').value = '';
+    document.getElementById('alerta-resena').classList.add('oculto');
+    document.querySelectorAll('.estrella-sel').forEach(e => e.style.color = 'var(--gris-claro)');
+    document.getElementById('modal-resena').classList.add('abierto');
+  }
+
+  document.getElementById('btn-enviar-resena').addEventListener('click', async () => {
+    const idReserva = document.getElementById('r-id-reserva').value;
+    const calificacion = +document.getElementById('r-cal').value;
+    const comentario = document.getElementById('r-comentario').value;
+    const alertaEl = document.getElementById('alerta-resena');
+
+    if (!calificacion) {
+      mostrarAlerta(alertaEl, 'Elige una calificación.', 'error');
+      return;
+    }
+
+    try {
+      await resenas.crear({ idReserva, calificacion, comentario });
+      mostrarAlerta(alertaEl, '¡Reseña publicada!', 'ok');
+      setTimeout(() => document.getElementById('modal-resena').classList.remove('abierto'), 1500);
+    } catch (err) {
+      mostrarAlerta(alertaEl, err.message, 'error');
+    }
+  });
+
+  cargar();
+</script>
+</body>
+</html>

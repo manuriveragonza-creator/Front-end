@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buscar tutores — TutorMatch</title>
+  <link rel="stylesheet" href="../css/main.css" />
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="../index.html">Tutor<span>Match</span></a>
+  <ul class="nav-links">
+    <li><a href="buscar.html" style="color:var(--negro); font-weight:600;">Buscar tutores</a></li>
+  </ul>
+  <div class="nav-acciones" id="nav-auth"></div>
+</nav>
+
+<section>
+  <div class="seccion-titulo">Buscar tutores</div>
+  <p class="seccion-sub">Usa los filtros para encontrar exactamente lo que necesitas</p>
+
+  <div class="barra-busqueda-wrap">
+    <h3>Filtros de búsqueda</h3>
+    <div class="filtros-grid">
+      <div class="form-grupo" style="margin:0;">
+        <label for="f-materia">Materia</label>
+        <input type="text" id="f-materia" placeholder="Ej: Cálculo, Python..." />
+      </div>
+      <div class="form-grupo" style="margin:0;">
+        <label for="f-modalidad">Modalidad</label>
+        <select id="f-modalidad">
+          <option value="">Cualquiera</option>
+          <option value="virtual">Virtual</option>
+          <option value="presencial">Presencial</option>
+        </select>
+      </div>
+      <div class="form-grupo" style="margin:0;">
+        <label for="f-nivel">Nivel</label>
+        <select id="f-nivel">
+          <option value="">Cualquiera</option>
+          <option value="Básico">Básico</option>
+          <option value="Intermedio">Intermedio</option>
+          <option value="Universitario">Universitario</option>
+        </select>
+      </div>
+      <div class="form-grupo" style="margin:0;">
+        <label for="f-precio">Precio máximo (COP/h)</label>
+        <input type="number" id="f-precio" placeholder="Ej: 80000" min="0" />
+      </div>
+      <div class="form-grupo" style="margin:0;">
+        <label for="f-calificacion">Calificación mínima</label>
+        <select id="f-calificacion">
+          <option value="">Cualquiera</option>
+          <option value="3">3+</option>
+          <option value="4">4+</option>
+          <option value="4.5">4.5+</option>
+        </select>
+      </div>
+      <div class="form-grupo" style="margin:0;">
+        <label for="f-dia">Día disponible</label>
+        <select id="f-dia">
+          <option value="">Cualquier día</option>
+          <option value="Lunes">Lunes</option>
+          <option value="Martes">Martes</option>
+          <option value="Miercoles">Miércoles</option>
+          <option value="Jueves">Jueves</option>
+          <option value="Viernes">Viernes</option>
+          <option value="Sabado">Sábado</option>
+          <option value="Domingo">Domingo</option>
+        </select>
+      </div>
+      <div style="display:flex; align-items:flex-end; gap:0.5rem; grid-column: span 2;">
+        <button class="btn btn-primario" id="btn-buscar" style="width:auto;">Buscar</button>
+        <button class="btn btn-secundario" id="btn-limpiar">Limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+    <span id="conteo-resultados" style="font-size:0.875rem; color:var(--gris);"></span>
+  </div>
+
+  <div id="estado-carga" class="alerta alerta-info oculto">Cargando tutores...</div>
+  <div id="sin-resultados" class="oculto" style="text-align:center; padding:3rem; color:var(--gris);">
+    <div style="font-size:2rem; margin-bottom:0.5rem;">🔍</div>
+    <div>Sin resultados con esos filtros. Prueba ajustando la búsqueda.</div>
+  </div>
+
+  <div class="grid-tutores" id="lista-tutores"></div>
+</section>
+
+<script src="../js/api.js"></script>
+<script>
+  actualizarNav();
+
+  const listaEl = document.getElementById('lista-tutores');
+  const conteoEl = document.getElementById('conteo-resultados');
+  const cargaEl = document.getElementById('estado-carga');
+  const sinResultEl = document.getElementById('sin-resultados');
+
+  function renderTutores(lista) {
+    sinResultEl.classList.add('oculto');
+
+    if (!lista.length) {
+      listaEl.innerHTML = '';
+      sinResultEl.classList.remove('oculto');
+      conteoEl.textContent = 'Sin resultados';
+      return;
+    }
+
+    conteoEl.textContent = `${lista.length} tutor${lista.length !== 1 ? 'es' : ''} encontrado${lista.length !== 1 ? 's' : ''}`;
+    listaEl.innerHTML = lista.map(t => `
+      <a class="tarjeta-tutor" href="tutor.html?id=${t.idTutor}">
+        <div class="tutor-cabecera">
+          <div class="avatar">${inicialNombre(t.email || t.idTutor)}</div>
+          <div>
+            <div class="tutor-nombre">${t.email || 'Tutor'}</div>
+            <div class="tutor-modalidad">${t.modalidad || 'virtual'}</div>
+          </div>
+        </div>
+        ${t.biografia ? `<p style="font-size:0.8rem; color:var(--gris); margin-bottom:0.75rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${t.biografia}</p>` : ''}
+        <div class="materias-lista">
+          ${(t.materias || '').split(',').filter(Boolean).slice(0, 5).map(m =>
+            `<span class="etiqueta">${m.trim()}</span>`
+          ).join('')}
+        </div>
+        <div class="tutor-pie">
+          <span class="tutor-tarifa">${formatearMoneda(t.tarifaHora)}/h</span>
+          <span class="calificacion">
+            <span class="estrella">★</span>
+            ${t.calificacionPromedio ? t.calificacionPromedio.toFixed(1) : 'Nuevo'}
+          </span>
+        </div>
+      </a>
+    `).join('');
+  }
+
+  async function cargar(filtros = {}) {
+    cargaEl.classList.remove('oculto');
+    listaEl.innerHTML = '';
+    try {
+      const data = Object.keys(filtros).length
+        ? await tutores.buscar(filtros)
+        : await tutores.listar();
+      renderTutores(data);
+    } catch (e) {
+      listaEl.innerHTML = `<div class="alerta alerta-error">${e.message}</div>`;
+    } finally {
+      cargaEl.classList.add('oculto');
+    }
+  }
+
+  document.getElementById('btn-buscar').addEventListener('click', () => {
+    const filtros = {
+      materia: document.getElementById('f-materia').value.trim(),
+      modalidad: document.getElementById('f-modalidad').value,
+      nivel: document.getElementById('f-nivel').value,
+      precioMaximo: document.getElementById('f-precio').value,
+      calificacionMinima: document.getElementById('f-calificacion').value,
+      diaSemana: document.getElementById('f-dia').value,
+    };
+    cargar(filtros);
+  });
+
+  document.getElementById('btn-limpiar').addEventListener('click', () => {
+    document.querySelectorAll('.filtros-grid input, .filtros-grid select').forEach(el => {
+      el.value = '';
+    });
+    cargar();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('btn-buscar').click();
+  });
+
+  cargar();
+</script>
+</body>
+</html>
